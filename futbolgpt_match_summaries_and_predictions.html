@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FutbolGPT - Analista Deportivo Inteligente</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        pitch: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        },
+                        dark: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Fallback */
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+        /* Pulse Animation */
+        @keyframes subtlePulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.03); opacity: 0.9; }
+        }
+        .pulse-live {
+            animation: subtlePulse 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-dark-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Header / Navbar -->
+    <header class="border-b border-slate-800 bg-dark-900/80 backdrop-blur-md sticky top-0 z-50 px-4 py-3 sm:px-6">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-green-600 p-2.5 rounded-xl shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-circle-nodes text-white text-xl animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-emerald-400 to-green-500 bg-clip-text text-transparent flex items-center gap-2">
+                        FutbolGPT <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/20 font-normal">Grounded AI</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400 sm:block hidden">Resúmenes verídicos, Historial Mundialista y Pronósticos con Google Search</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <!-- API Key Config (Optional fallback) -->
+                <button onclick="toggleApiKeyModal()" class="text-slate-400 hover:text-emerald-400 transition-colors text-xs flex items-center gap-1.5 bg-slate-800/50 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                    <i class="fa-solid fa-key"></i>
+                    <span class="hidden sm:inline">Configurar API Key</span>
+                </button>
+                <div class="flex items-center gap-1.5 text-xs bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-lg">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span>Buscador Activo</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- SIDEBAR / QUICK PANEL (Lg: 4 columns) -->
+        <section class="lg:col-span-4 space-y-6 flex flex-col">
+            
+            <!-- Quick Predictor Widget -->
+            <div class="bg-dark-900 border border-slate-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl"></div>
+                <div class="flex items-center gap-2 text-emerald-400 font-semibold mb-3">
+                    <i class="fa-solid fa-chart-line text-lg"></i>
+                    <h2>Analizador & Predicciones</h2>
+                </div>
+                <p class="text-xs text-slate-400 mb-4">Ingresa dos equipos y generaremos un pronóstico basado en datos recientes de internet.</p>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 font-medium mb-1">Local o Selección A</label>
+                        <input id="team-a" type="text" placeholder="Ej: Argentina / Real Madrid" class="w-full bg-slate-850/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 text-slate-100 transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 font-medium mb-1">Visitante o Selección B</label>
+                        <input id="team-b" type="text" placeholder="Ej: Francia / Manchester City" class="w-full bg-slate-850/50 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 text-slate-100 transition-colors">
+                    </div>
+                    <button onclick="generateMatchForecast()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all mt-2 shadow-md shadow-emerald-900/20 hover:shadow-emerald-500/10">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Calcular Predicción</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pre-defined Match Queries Database with Tabs -->
+            <div class="bg-dark-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2 text-slate-300 font-semibold">
+                            <i class="fa-solid fa-trophy text-lg text-amber-500"></i>
+                            <h2>Consultas Rápidas</h2>
+                        </div>
+                        <span class="text-[9px] bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20 uppercase font-bold">Mundialista</span>
+                    </div>
+
+                    <!-- Tabs Switcher -->
+                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl mb-3 text-[11px]">
+                        <button onclick="switchTab('tab-wc26')" id="btn-tab-wc26" class="py-1.5 px-1 rounded-lg text-center font-bold transition-all bg-emerald-600 text-white shadow-sm">
+                            Mundial '26
+                        </button>
+                        <button onclick="switchTab('tab-wc-past')" id="btn-tab-wc-past" class="py-1.5 px-1 rounded-lg text-center font-semibold transition-all text-slate-400 hover:text-slate-200">
+                            Historial
+                        </button>
+                        <button onclick="switchTab('tab-clubs')" id="btn-tab-clubs" class="py-1.5 px-1 rounded-lg text-center font-semibold transition-all text-slate-400 hover:text-slate-200">
+                            Clubes
+                        </button>
+                    </div>
+                    
+                    <!-- TAB 1: WORLD CUP 2026 -->
+                    <div id="tab-wc26" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
+                        <button onclick="askPreset('¿Cuáles son los últimos resultados del Mundial de Fútbol 2026 de hoy y los siguientes partidos de esta jornada?')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-emerald-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-emerald-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-400 font-bold">⚽</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Partidos y Resultados de Hoy</p>
+                                    <p class="text-[9px] text-slate-400">Jornada actual de la Copa 2026</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-emerald-400"></i>
+                        </button>
+
+                        <button onclick="askPreset('Dame un resumen de cómo están conformados los grupos del Mundial de Fútbol 2026 y cuáles son las sedes principales.')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-emerald-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-emerald-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-400 font-bold">🗺️</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Grupos, Sedes y Formato</p>
+                                    <p class="text-[9px] text-slate-400">Distribución de las 48 selecciones</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-emerald-400"></i>
+                        </button>
+
+                        <button onclick="askPreset('¿Quiénes son las selecciones favoritas para ganar el Mundial 2026 según los últimos reportes deportivos y estado de forma?')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-emerald-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-emerald-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-400 font-bold">🔮</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Selecciones Favoritas</p>
+                                    <p class="text-[9px] text-slate-400">Análisis y candidatos al título</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-emerald-400"></i>
+                        </button>
+                    </div>
+
+                    <!-- TAB 2: HISTORICAL WORLD CUPS -->
+                    <div id="tab-wc-past" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1 hidden">
+                        <button onclick="askPreset('Dame un resumen detallado del último mundial disputado en Qatar 2022: Quién ganó, la final contra Francia y las estadísticas destacadas de Messi y Mbappé.')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-amber-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-amber-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-amber-400 font-bold">🇶🇦</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Mundial Qatar 2022</p>
+                                    <p class="text-[9px] text-slate-400">Final épica, campeones y goleadores</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-amber-400"></i>
+                        </button>
+
+                        <button onclick="askPreset('¿Quiénes son los 5 máximos goleadores históricos de toda la historia de la Copa Mundial de Fútbol y cuántos goles anotaron?')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-amber-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-amber-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-amber-400 font-bold">🥇</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Goleadores Históricos</p>
+                                    <p class="text-[9px] text-slate-400">Récords absolutos en mundiales</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-amber-400"></i>
+                        </button>
+
+                        <button onclick="askPreset('Hazme una lista cronológica de todos los países campeones del mundial de fútbol masculino desde Uruguay 1930 hasta la actualidad con su respectivo número de estrellas.')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-amber-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-amber-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-amber-400 font-bold">⭐</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Tabla de Campeones Mundiales</p>
+                                    <p class="text-[9px] text-slate-400">Historial completo de ganadores</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-amber-400"></i>
+                        </button>
+                    </div>
+
+                    <!-- TAB 3: CLUBS & LEAGUES -->
+                    <div id="tab-clubs" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1 hidden">
+                        <button onclick="askPreset('¿Cómo quedó el Real Madrid en su último partido de Champions league? Dame un resumen con goleadores.')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-emerald-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-emerald-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-400 font-bold">🇪🇺</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Último partido de Champions</p>
+                                    <p class="text-[9px] text-slate-400">Real Madrid - Historial y Goles</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-emerald-400"></i>
+                        </button>
+                        
+                        <button onclick="askPreset('¿Cómo va la tabla de posiciones de la liga española (LaLiga) actualmente?')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-emerald-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-emerald-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-400 font-bold">🇪🇸</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Tabla de LaLiga España</p>
+                                    <p class="text-[9px] text-slate-400">Puestos y puntajes actualizados</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-emerald-400"></i>
+                        </button>
+
+                        <button onclick="askPreset('¿Cuál fue el resultado del último Superclásico argentino Boca vs River y quiénes marcaron?')" class="w-full text-left bg-slate-800/40 hover:bg-slate-800/80 border border-slate-700/60 hover:border-emerald-500/40 p-2 rounded-xl transition-all flex items-center justify-between group">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-700 group-hover:bg-emerald-500/20 text-[10px] w-5 h-5 rounded-full flex items-center justify-center text-slate-300 group-hover:text-emerald-400 font-bold">🇦🇷</span>
+                                <div class="text-[11px]">
+                                    <p class="font-medium text-slate-200">Boca Juniors vs River Plate</p>
+                                    <p class="text-[9px] text-slate-400">Último superclásico e incidencias</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[9px] text-slate-500 group-hover:text-emerald-400"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-slate-800/60">
+                    <p class="text-[10px] text-slate-500 flex items-center gap-1.5 leading-relaxed">
+                        <i class="fa-solid fa-info-circle text-emerald-400"></i>
+                        Las respuestas acceden a Google Search para garantizar datos verídicos sobre el Mundial 2026 actual e información de ediciones pasadas.
+                    </p>
+                </div>
+            </div>
+            
+        </section>
+
+        <!-- CHAT INTERFACE (Lg: 8 columns) -->
+        <section class="lg:col-span-8 flex flex-col bg-dark-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden min-h-[500px] max-h-[85vh]">
+            
+            <!-- Chat Header -->
+            <div class="px-4 py-3 bg-dark-950 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="relative">
+                        <div class="bg-slate-800 text-emerald-400 font-bold w-10 h-10 rounded-full flex items-center justify-center text-sm border border-emerald-500/25">
+                            <i class="fa-solid fa-clipboard-question"></i>
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-dark-950 rounded-full"></span>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-200">Sala de Prensa y Consulta</h2>
+                        <div class="flex items-center gap-1 text-[10px] text-slate-400">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>Listo para resumir cualquier partido histórico o reciente</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="clearChat()" class="text-xs text-slate-400 hover:text-red-400 bg-slate-800/30 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700/50 transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can text-[10px]"></i>
+                    <span>Borrar chat</span>
+                </button>
+            </div>
+
+            <!-- Chat Message Window -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-900/20">
+                <!-- Welcome system message -->
+                <div class="flex gap-3 max-w-[85%]">
+                    <div class="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                        🏆
+                    </div>
+                    <div class="bg-slate-800/40 border border-slate-700/50 p-3.5 rounded-2xl rounded-tl-none">
+                        <p class="text-sm text-slate-200 leading-relaxed font-semibold">
+                            ¡Bienvenido al Especial Mundialista de FutbolGPT!
+                        </p>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Aquí puedes informarte con absoluta fidelidad sobre partidos de clubes, de selecciones y todo lo relacionado al **Mundial 2026** que se juega este año, así como de copas del mundo pasadas (goleadores históricos, campeones míticos y curiosidades estadísticas).
+                        </p>
+                        <p class="text-xs text-emerald-400 mt-2 font-medium">
+                            💡 Usa el selector de pestañas de la izquierda para cambiar entre el **Mundial '26**, la sección de **Historial** o las ligas de **Clubes**.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Loading Indicator (Hidden by default) -->
+            <div id="chat-loader" class="hidden px-4 py-3 bg-slate-900/30 border-t border-slate-800 flex items-center gap-3">
+                <div class="flex items-center gap-1">
+                    <div class="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                    <div class="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    <div class="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+                </div>
+                <span class="text-xs text-slate-400 italic">Buscando reportes y redactando análisis deportivo con Google Search...</span>
+            </div>
+
+            <!-- Chat Input form -->
+            <div class="p-3 bg-dark-950 border-t border-slate-800">
+                <div class="flex items-center gap-2">
+                    <textarea id="chat-input" rows="1" placeholder="Ej: ¿Qué pasó en el último clásico Barcelona vs Real Madrid?" class="flex-1 bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-slate-100 placeholder:text-slate-500 resize-none transition-colors max-h-[100px]"></textarea>
+                    
+                    <button onclick="sendChatMessage()" class="bg-emerald-600 hover:bg-emerald-500 text-white w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors shadow-lg shadow-emerald-950/40">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </div>
+                <div class="flex justify-between items-center mt-2 px-1">
+                    <p class="text-[10px] text-slate-500 flex items-center gap-1">
+                        <i class="fa-solid fa-bolt text-emerald-500"></i>
+                        Las búsquedas acceden a datos deportivos en vivo y resúmenes reales.
+                    </p>
+                    <span id="char-count" class="text-[10px] text-slate-500">0/1000</span>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- API KEY CONFIGURATION MODAL (Hidden by default) -->
+    <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-dark-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="toggleApiKeyModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            
+            <div class="flex items-center gap-2.5 text-emerald-400 font-bold text-lg mb-2">
+                <i class="fa-solid fa-key"></i>
+                <h3>API Key de Gemini</h3>
+            </div>
+            
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                Por defecto, la aplicación utiliza una conexión segura y preconfigurada para las llamadas de IA de Gemini. Si cuentas con tu propia clave y prefieres usarla directamente, puedes ingresarla aquí (se guardará de forma local en tu navegador).
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-300 font-medium mb-1.5">Tu API Key de Google Gemini</label>
+                    <input id="api-key-input" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 text-slate-200 transition-colors">
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button onclick="saveApiKey()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Guardar Clave
+                    </button>
+                    <button onclick="clearApiKey()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
+                        Restaurar por defecto
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Narrator Player Bar / Floating Audio (Hidden by default) -->
+    <div id="narrator-player" class="fixed bottom-4 right-4 bg-dark-900 border border-slate-700/60 p-3 rounded-2xl shadow-2xl max-w-xs w-full z-40 hidden flex items-center justify-between gap-3 animate-fade-in-up">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></span>
+            <div>
+                <p class="text-[10px] text-slate-400 uppercase font-extrabold tracking-widest">Narración Activa</p>
+                <p class="text-xs font-semibold text-slate-200 truncate max-w-[150px]">Leyendo reporte deportivo...</p>
+            </div>
+        </div>
+        <audio id="tts-audio-element" controls class="hidden"></audio>
+        <button onclick="stopTTS()" class="text-xs bg-red-600/20 hover:bg-red-600/40 text-red-400 px-2.5 py-1.5 rounded-lg border border-red-500/20 transition-all font-semibold">
+            Detener ⏹️
+        </button>
+    </div>
+
+    <!-- JAVASCRIPT & LOGIC FOR THE BOT -->
+    <script>
+        // State Management
+        let chatHistory = [];
+        const chatInput = document.getElementById('chat-input');
+        const charCount = document.getElementById('char-count');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatLoader = document.getElementById('chat-loader');
+
+        // Switch between Suggestion Tabs
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.getElementById('tab-wc26').classList.add('hidden');
+            document.getElementById('tab-wc-past').classList.add('hidden');
+            document.getElementById('tab-clubs').classList.add('hidden');
+
+            // Reset tab button states
+            const buttons = ['btn-tab-wc26', 'btn-tab-wc-past', 'btn-tab-clubs'];
+            buttons.forEach(id => {
+                const btn = document.getElementById(id);
+                btn.className = "py-1.5 px-1 rounded-lg text-center font-semibold transition-all text-slate-400 hover:text-slate-200";
+            });
+
+            // Show active tab
+            document.getElementById(tabId).classList.remove('hidden');
+
+            // Set active button style
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.className = "py-1.5 px-1 rounded-lg text-center font-bold transition-all bg-emerald-600 text-white shadow-sm";
+        }
+
+        // Character limit counting
+        chatInput.addEventListener('input', () => {
+            const currentLen = chatInput.value.length;
+            charCount.textContent = `${currentLen}/1000`;
+            if (currentLen > 1000) {
+                chatInput.value = chatInput.value.substring(0, 1000);
+            }
+        });
+
+        // Toggle Key Modal
+        function toggleApiKeyModal() {
+            const modal = document.getElementById('api-modal');
+            const savedKey = localStorage.getItem('gemini_futbol_key') || '';
+            document.getElementById('api-key-input').value = savedKey;
+            modal.classList.toggle('hidden');
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            if (key) {
+                localStorage.setItem('gemini_futbol_key', key);
+                appendSystemMessage("Clave API guardada con éxito de forma local. Las consultas ahora usarán tu cuota personal.");
+            } else {
+                localStorage.removeItem('gemini_futbol_key');
+            }
+            toggleApiKeyModal();
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('gemini_futbol_key');
+            document.getElementById('api-key-input').value = '';
+            appendSystemMessage("Clave API removida. Se volverá a usar la conexión integrada del entorno.");
+            toggleApiKeyModal();
+        }
+
+        // Retrieve current active API Key
+        function getApiKey() {
+            return localStorage.getItem('gemini_futbol_key') || '';
+        }
+
+        // Quick Preset Ask trigger
+        function askPreset(promptText) {
+            chatInput.value = promptText;
+            sendChatMessage();
+        }
+
+        // Formats links & markdown blocks cleanly
+        function formatMarkdown(text) {
+            // Bullet points
+            text = text.replace(/^\s*[-*]\s+(.*)$/gmi, '<li class="ml-4 list-disc text-xs text-slate-300 my-1">$1</li>');
+            // Bold text
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-emerald-400">$1</strong>');
+            // Highlight Match Scores / Key metrics
+            text = text.replace(/(\d+[-]\d+)/g, '<span class="bg-slate-800/80 px-1.5 py-0.5 rounded text-emerald-300 font-mono font-semibold">$1</span>');
+            // Paragraph breaks
+            text = text.replace(/\n\n/g, '</p><p class="text-xs text-slate-300 mt-2 leading-relaxed">');
+            text = text.replace(/\n/g, '<br>');
+            return text;
+        }
+
+        // Utility: Convert Raw Signed PCM 16-bit to playable WAV Blob
+        function pcmToWav(pcm16, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+            const view = new DataView(buffer);
+            
+            // RIFF identifier
+            view.setUint32(0, 0x52494646, false);
+            // file length minus RIFF header size
+            view.setUint32(4, 36 + pcm16.length * 2, true);
+            // WAVE identifier
+            view.setUint32(8, 0x57415645, false);
+            // fmt chunk identifier
+            view.setUint32(12, 0x666d7420, false);
+            // chunk length (16)
+            view.setUint32(16, 16, true);
+            // sample format (1 = PCM)
+            view.setUint16(20, 1, true);
+            // channel count (1 = mono)
+            view.setUint16(22, 1, true);
+            // sample rate
+            view.setUint32(24, sampleRate, true);
+            // byte rate (sampleRate * channels * bytesPerSample)
+            view.setUint32(28, sampleRate * 2, true);
+            // block align (channels * bytesPerSample)
+            view.setUint16(32, 2, true);
+            // bits per sample (16)
+            view.setUint16(34, 16, true);
+            // data chunk identifier
+            view.setUint32(36, 0x64617461, false);
+            // chunk length
+            view.setUint32(40, pcm16.length * 2, true);
+
+            // Write actual signed 16-bit sample integers
+            for (let i = 0; i < pcm16.length; i++) {
+                view.setInt16(44 + i * 2, pcm16[i], true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Main function to run grounded queries to Gemini 3.1 Flash with Google Search
+        async function fetchGroundedResponse(userQuery) {
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemInstruction = `Actúa como un narrador y analista deportivo de fútbol profesional, apasionado, táctico e imparcial, con especialización en Copas del Mundo de la FIFA (tanto el actual Mundial de Norteamérica 2026 como las ediciones anteriores desde Uruguay 1930 hasta Qatar 2022).
+            Tu objetivo es proveer resúmenes sumamente precisos, verídicos y detallados de los partidos de fútbol y eventos mundialistas consultados, usando Google Search.
+            
+            Cuando te pregunten sobre la Copa del Mundo 2026:
+            1. Proporciona datos frescos del día: marcadores, estados de grupos, próximas llaves y sedes clave.
+            2. Destaca rendimientos de las selecciones y estadísticas individuales si ya se jugaron partidos.
+
+            Cuando te pregunten sobre Mundiales históricos:
+            1. Asegura la precisión en campeones, subcampeones, resultados de finales emblemáticas y récords.
+            2. Proporciona resúmenes de actuaciones memorables (como Pelé en el 70, Maradona en el 86, Zidane en el 98, o Messi en el 2022).
+
+            Estructura tus respuestas con:
+            1. Un título o resultado destacado claro.
+            2. Detalles clave como goleadores (con minutos), sedes o campeones correspondientes.
+            3. Resumen Táctico/Histórico con un análisis vibrante.
+            4. Estadísticas o datos duros de interés.
+
+            No inventes datos. Si no hay registros claros de un encuentro, acláralo usando la búsqueda en tiempo real.
+            Utiliza emojis mundialistas como 🏆, ⚽, 🟨, 🟥, 🥅, ⭐, ⏱️, 🗺️ para dinamizar el análisis. Escribe en español de forma amigable y profesional.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                }
+            };
+
+            // Implement Exponential Backoff for stability
+            let delay = 1000;
+            const maxRetries = 3;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) {
+                        // Throttled, trigger exponential backoff without console error log
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                        continue;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP Error Status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const text = candidate.content.parts[0].text;
+                        
+                        // Extract Grounding Sources (citations)
+                        let sources = [];
+                        const groundingMetadata = candidate.groundingMetadata;
+                        if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                            sources = groundingMetadata.groundingAttributions
+                                .map(attrib => ({
+                                    uri: attrib.web?.uri,
+                                    title: attrib.web?.title || 'Fuente de fútbol',
+                                }))
+                                .filter(s => s.uri && s.title);
+                        }
+
+                        return { text, sources };
+                    } else {
+                        throw new Error("No se pudo obtener el cuerpo de la respuesta o formato inválido.");
+                    }
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        throw error; // Throw on final failed attempt
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // TTS Generator for Match Summaries
+        async function playNarratorVoice(textToSpeak, buttonElement) {
+            // Change button state to loading
+            const originalHTML = buttonElement.innerHTML;
+            buttonElement.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> GENERANDO VOZ...`;
+            buttonElement.disabled = true;
+
+            try {
+                // Shorten/summarize text if it's too long for TTS speed and focus on action
+                const cleanText = textToSpeak.replace(/<[^>]*>/g, '').substring(0, 450);
+                const voicePrompt = `Actúa como un locutor de radio de fútbol muy animado, enérgico y con acento narrativo. Lee esto en español de forma fluida: ${cleanText}`;
+                
+                const apiKey = getApiKey();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: voicePrompt }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Fenrir" } // Fenrir is energetic/excitable
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error("La generación de audio falló.");
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+                    
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    // Set up player
+                    const audioEl = document.getElementById('tts-audio-element');
+                    audioEl.src = audioUrl;
+                    
+                    // Show Narrator Player Bar
+                    document.getElementById('narrator-player').classList.remove('hidden');
+                    audioEl.play();
+                } else {
+                    throw new Error("No se devolvió audio válido.");
+                }
+            } catch (err) {
+                console.error(err);
+                // Fallback to Web Speech API if Gemini TTS fails (or quota issues)
+                try {
+                    const cleanText = textToSpeak.replace(/<[^>]*>/g, '');
+                    const utterance = new SpeechSynthesisUtterance(cleanText.substring(0, 200));
+                    utterance.lang = 'es-ES';
+                    utterance.rate = 1.0;
+                    window.speechSynthesis.speak(utterance);
+                    
+                    // Show brief floating alert
+                    appendSystemMessage("⚠️ Usando narrador local del sistema debido a límites de cuota.");
+                } catch(e) {
+                    appendSystemMessage("No se pudo iniciar el servicio de narración por voz.");
+                }
+            } finally {
+                buttonElement.innerHTML = originalHTML;
+                buttonElement.disabled = false;
+            }
+        }
+
+        function stopTTS() {
+            const audioEl = document.getElementById('tts-audio-element');
+            audioEl.pause();
+            audioEl.currentTime = 0;
+            window.speechSynthesis.cancel();
+            document.getElementById('narrator-player').classList.add('hidden');
+        }
+
+        // Clear whole chat session
+        function clearChat() {
+            chatMessages.innerHTML = `
+                <div class="flex gap-3 max-w-[85%]">
+                    <div class="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                        ⚽
+                    </div>
+                    <div class="bg-slate-800/40 border border-slate-700/50 p-3.5 rounded-2xl rounded-tl-none">
+                        <p class="text-sm text-slate-200 font-semibold">Chat reiniciado con éxito.</p>
+                        <p class="text-xs text-slate-400 mt-1">Listo para nuevas búsquedas y resúmenes deportivos.</p>
+                    </div>
+                </div>
+            `;
+            chatHistory = [];
+        }
+
+        // Appends single system log info
+        function appendSystemMessage(msg) {
+            const sysDiv = document.createElement('div');
+            sysDiv.className = "flex justify-center my-2";
+            sysDiv.innerHTML = `<span class="bg-slate-800/60 border border-slate-700/80 text-[10px] text-slate-400 px-3 py-1 rounded-full">${msg}</span>`;
+            chatMessages.appendChild(sysDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Formulate and send user message
+        async function sendChatMessage() {
+            const query = chatInput.value.trim();
+            if (!query) return;
+
+            // Display user text in chat
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = "flex justify-end gap-3 max-w-[85%] ml-auto";
+            userMsgDiv.innerHTML = `
+                <div class="bg-emerald-600 border border-emerald-500 text-white p-3 rounded-2xl rounded-tr-none text-xs leading-relaxed shadow-lg shadow-emerald-900/10">
+                    ${query}
+                </div>
+            `;
+            chatMessages.appendChild(userMsgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Reset input
+            chatInput.value = '';
+            charCount.textContent = '0/1000';
+
+            // Show Loader
+            chatLoader.classList.remove('hidden');
+
+            try {
+                const result = await fetchGroundedResponse(query);
+                
+                // Construct the assistant message block
+                const botMsgDiv = document.createElement('div');
+                botMsgDiv.className = "flex gap-3 max-w-[90%] my-3";
+                
+                let sourceHTML = '';
+                if (result.sources && result.sources.length > 0) {
+                    sourceHTML = `
+                        <div class="mt-3 pt-2.5 border-t border-slate-700/50">
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                                <i class="fa-solid fa-square-rss text-emerald-400"></i> Fuentes y Enlaces Oficiales:
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${result.sources.slice(0, 3).map(src => `
+                                    <a href="${src.uri}" target="_blank" class="bg-slate-900/80 hover:bg-emerald-950/20 text-emerald-400 hover:text-emerald-300 text-[10px] px-2.5 py-1 rounded border border-slate-700 hover:border-emerald-500/30 flex items-center gap-1 transition-all">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                                        <span>${src.title.substring(0, 24)}...</span>
+                                    </a>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Create a unique ID for this specific message response to handle TTS text selection
+                const msgUniqueId = `msg-${Date.now()}`;
+
+                botMsgDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                        🏃‍♂️
+                    </div>
+                    <div class="bg-slate-800/55 border border-slate-700/60 p-4 rounded-2xl rounded-tl-none w-full shadow-md">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[10px] bg-slate-700/80 text-emerald-300 font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">Reporte Táctico</span>
+                            
+                            <button onclick="playNarratorVoice(document.getElementById('${msgUniqueId}').innerText, this)" class="bg-emerald-600/10 hover:bg-emerald-600 hover:text-white text-emerald-400 text-[10px] px-2.5 py-1 rounded-md transition-all flex items-center gap-1.5 border border-emerald-500/20 font-bold">
+                                <i class="fa-solid fa-microphone-lines"></i>
+                                <span>Escuchar Narración 🎙️</span>
+                            </button>
+                        </div>
+                        
+                        <div id="${msgUniqueId}" class="text-xs text-slate-200 leading-relaxed font-normal">
+                            <p>${formatMarkdown(result.text)}</p>
+                        </div>
+
+                        ${sourceHTML}
+                    </div>
+                `;
+
+                chatMessages.appendChild(botMsgDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            } catch (error) {
+                console.error(error);
+                const errorDiv = document.createElement('div');
+                errorDiv.className = "flex gap-3 max-w-[85%]";
+                errorDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-red-600/20 border border-red-500/30 text-red-400 flex items-center justify-center flex-shrink-0">
+                        ⚠️
+                    </div>
+                    <div class="bg-red-950/20 border border-red-900/30 p-3.5 rounded-2xl rounded-tl-none text-xs text-red-200">
+                        <p class="font-bold">Error en la consulta táctica</p>
+                        <p class="mt-1">No se pudo recuperar la información deportiva debido a congestión de red o cuota excedida de la API.</p>
+                    </div>
+                `;
+                chatMessages.appendChild(errorDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            } finally {
+                chatLoader.classList.add('hidden');
+            }
+        }
+
+        // Automatic analyzer/predictor generator
+        function generateMatchForecast() {
+            const teamA = document.getElementById('team-a').value.trim();
+            const teamB = document.getElementById('team-b').value.trim();
+
+            if (!teamA || !teamB) {
+                appendSystemMessage("⚠️ Por favor, ingresa los nombres de ambos equipos (Local y Visitante).");
+                return;
+            }
+
+            const forecastPrompt = `Por favor, haz un pronóstico analítico profundo para el partido de fútbol: ${teamA} vs ${teamB}. 
+            Primero investiga en Google Search cómo vienen jugando ambos equipos en sus últimos 3 partidos (goles anotados, victorias, derrotas) y bajas de plantilla. 
+            Luego proporciona un resumen predictivo indicando:
+            1. Probabilidad de victoria de ${teamA} (%), Empate (%), Victoria de ${teamB} (%).
+            2. Marcador exacto más probable.
+            3. Jugadores clave a seguir.
+            Justifica cada punto en base a datos reales.`;
+
+            chatInput.value = forecastPrompt;
+            sendChatMessage();
+        }
+
+        // Listen for Enter key press on input
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+            }
+        });
+    </script>
+</body>
+</html>
